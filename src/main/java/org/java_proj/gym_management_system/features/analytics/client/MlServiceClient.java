@@ -26,8 +26,8 @@ public class MlServiceClient {
     public MlServiceClient(@Value("${ml.service.url}") final String baseUrl,
                            @Value("${ml.service.api-key}") final String apiKey) {
         final SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(3000);
-        requestFactory.setReadTimeout(30000);
+        requestFactory.setConnectTimeout(5000);
+        requestFactory.setReadTimeout(120000);
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)

@@ -18,7 +18,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -42,7 +45,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     public ApiResponse getAtRiskMembers(final int limit, final double minRisk) {
         final JsonNode result = mlServiceClient.get("/churn/members?limit={limit}&min_risk={minRisk}",
                 clamp(limit), minRisk);
-        withMemberNames((ArrayNode) result.get("members"));
+        withBatchNames((ArrayNode) result.get("members"), "user_id", "name");
         return ok(result, "At-risk members retrieved.");
     }
 
@@ -59,7 +62,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 filtered.add(m);
             }
         });
-        withMemberNames(filtered);
+        withBatchNames(filtered, "user_id", "name");
         ((ObjectNode) result).set("members", filtered);
         ((ObjectNode) result).put("total", filtered.size());
         return ok(result, "Your members' churn risk retrieved.");
@@ -95,7 +98,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private ApiResponse getRecommendationsFor(final Long memberId, final int limit) {
         final JsonNode result = mlServiceClient.get("/recommendations/{id}?k={k}", memberId,
                 Math.max(1, Math.min(limit, 10)));
-        result.get("recommendations").forEach(r -> addName((ObjectNode) r, "trainer_id", "trainer_name"));
+        withBatchNames((ArrayNode) result.get("recommendations"), "trainer_id", "trainer_name");
         return ok(result, "Package recommendations retrieved.");
     }
 
@@ -105,9 +108,37 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .orElseThrow(() -> new EntityNotFoundException("User not found: " + email));
     }
 
-    private void withMemberNames(final ArrayNode members) {
-        if (members != null) {
-            members.forEach(m -> addName((ObjectNode) m, "user_id", "name"));
+    /**
+     * Resolve display names for an entire array in ONE SQL query instead of N+1 round-trips
+     * across cloud MySQL.
+     */
+    private void withBatchNames(final ArrayNode items, final String idField, final String nameField) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        final Set<Long> userIds = new HashSet<>();
+        for (final JsonNode item : items) {
+            if (item != null && item.hasNonNull(idField)) {
+                userIds.add(item.get(idField).asLong());
+            }
+        }
+        if (userIds.isEmpty()) {
+            return;
+        }
+        final List<Object[]> rows = profileRepository.findNamesByUserIds(userIds);
+        final Map<Long, String> namesById = new HashMap<>(rows.size());
+        for (final Object[] row : rows) {
+            if (row[0] != null && row[1] != null) {
+                namesById.put(((Number) row[0]).longValue(), row[1].toString());
+            }
+        }
+        for (final JsonNode item : items) {
+            if (item instanceof ObjectNode node && node.hasNonNull(idField)) {
+                final String name = namesById.get(node.get(idField).asLong());
+                if (name != null) {
+                    node.put(nameField, name);
+                }
+            }
         }
     }
 
