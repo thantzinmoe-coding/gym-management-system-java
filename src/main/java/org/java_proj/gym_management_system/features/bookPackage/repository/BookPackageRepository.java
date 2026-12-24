@@ -90,7 +90,7 @@ public interface BookPackageRepository extends JpaRepository<Booking, Long> {
     JOIN b.user m
     JOIN b.gymPackage gp
     WHERE (:status IS NULL OR b.memberStatus = :status)
-      AND (:keyword IS NULL OR LOWER(m.profile.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+      AND (:keyword IS NULL OR :keyword = '' OR LOWER(m.profile.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
       AND (:memberId IS NULL OR m.id = :memberId)
       AND (:packageId IS NULL OR gp.id = :packageId)
     ORDER BY b.id DESC

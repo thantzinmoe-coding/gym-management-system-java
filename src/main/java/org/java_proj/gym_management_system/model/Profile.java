@@ -29,7 +29,7 @@ public class Profile extends MasterData {
     @Column(name = "profile_pic")
     private String profilePic;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String address;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)

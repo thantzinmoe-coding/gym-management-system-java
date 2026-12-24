@@ -1,6 +1,6 @@
 package org.java_proj.gym_management_system.features.manageAttendance.repository;
 
-import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.repository.query.Param;
 import org.java_proj.gym_management_system.model.Attendance;
 import org.java_proj.gym_management_system.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,7 +23,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             JOIN FETCH u.role
             LEFT JOIN FETCH u.profile p
             WHERE a.attendanceType = :type AND a.date >= :from
-              AND (:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:keyword IS NULL OR :keyword = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
             ORDER BY a.date DESC, a.id DESC
             """,
             countQuery = """
@@ -31,7 +31,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             LEFT JOIN a.user u
             LEFT JOIN u.profile p
             WHERE a.attendanceType = :type AND a.date >= :from
-              AND (:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:keyword IS NULL OR :keyword = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
             """)
     org.springframework.data.domain.Page<Attendance> searchByType(
             @Param("type") org.java_proj.gym_management_system.common.constant.AttendanceType type,
@@ -46,7 +46,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             JOIN FETCH u.role
             LEFT JOIN FETCH u.profile p
             WHERE a.date >= :from
-              AND (:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:keyword IS NULL OR :keyword = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
             ORDER BY a.date DESC, a.id DESC
             """,
             countQuery = """
@@ -54,7 +54,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             LEFT JOIN a.user u
             LEFT JOIN u.profile p
             WHERE a.date >= :from
-              AND (:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:keyword IS NULL OR :keyword = '' OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
             """)
     org.springframework.data.domain.Page<Attendance> searchAllTypes(
             @Param("from") java.time.LocalDate from,

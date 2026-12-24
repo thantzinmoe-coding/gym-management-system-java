@@ -22,11 +22,11 @@ public class HomeServiceImpl implements HomeService {
 
     @Override
     public int totalPackageCount() {
-        return gymPackageRepository.findAll().size();
+        return Math.toIntExact(gymPackageRepository.count());
     }
 
     @Override
     public int totalReviewCount() {
-        return feedbackRepository.findAll().size();
+        return Math.toIntExact(feedbackRepository.count());
     }
 }

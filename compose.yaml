@@ -17,7 +17,7 @@ services:
     build: .
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      DB_URL: jdbc:mysql://mysql:3306/gym_management_system_db
+      DB_URL: jdbc:postgresql://postgres:5432/gym_management_system_db
       DB_USERNAME: gym
       DB_PASSWORD: ${LOCAL_DB_PASSWORD:-gym_local_password}
       REDIS_HOST: redis

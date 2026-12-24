@@ -2,7 +2,7 @@
 # Every value comes from the environment so no secret is stored in this file.
 spring:
   datasource:
-    url: ${DB_URL:jdbc:mysql://mysql:3306/gym_management_system_db}
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/gym_management_system_db}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     hikari:

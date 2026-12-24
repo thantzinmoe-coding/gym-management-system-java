@@ -23,10 +23,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u FROM User u " +
             "LEFT JOIN u.profile p " +
             "WHERE (:keyword IS NULL OR :keyword = '' OR " +
-            "       LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "       LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "       LOWER(p.phone) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "       LOWER(CAST(p.address AS string)) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+            "       LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "       LOWER(u.email) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "       LOWER(p.phone) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "       LOWER(CAST(p.address AS string)) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
             "AND (:role IS NULL OR :role = '' OR u.role.name = :role) " +
             "AND (:status IS NULL OR u.status = :status)")
     Page<User> findUsersWithFilters(@Param("keyword") String keyword,

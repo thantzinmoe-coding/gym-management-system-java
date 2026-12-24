@@ -16,8 +16,7 @@ import java.util.Optional;
 public interface UserTokenRepository extends JpaRepository<UserToken, Long> {
     UserToken findByUsername(String email);
 
-    @Query(value = "SELECT * FROM user_tokens u WHERE u.username = :email ORDER BY u.createdAt DESC LIMIT 1;" , nativeQuery = true)
-    UserToken findTopByUsernameOrderByCreatedAtDesc(@Param("email") String username);
+    UserToken findTopByUsernameOrderByCreatedAtDesc(String username);
 
     void deleteByUsername(String email);
 

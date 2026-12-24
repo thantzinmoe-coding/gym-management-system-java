@@ -6,7 +6,7 @@ Spring Boot REST API and WebSocket (STOMP/SockJS) server for the Gym Management 
 
 - Java 17, Spring Boot 3.5.3, Maven (wrapper included)
 - Spring Web, Spring Security (JWT via `jjwt`, 24h access tokens + 12h refresh tokens with `userId` claim), Spring Data JPA / Hibernate, Bean Validation
-- MySQL 8 (primary database) and Redis (sessions, OTP verification & password-reset codes); the MongoDB starter is declared in `pom.xml` and excluded in local Docker autoconfiguration
+- PostgreSQL 17 (primary database / Supabase) and Redis (sessions, OTP verification & password-reset codes); the MongoDB starter is declared in `pom.xml` and excluded in local Docker autoconfiguration
 - WebSocket (STOMP + SockJS at `/ws`) for real-time Member ↔ Trainer chat, notifications, and online status broadcasts
 - Transactional HTML email templates (`src/main/resources/templates/mailTemplates`) delivered via Brevo HTTP API (`BREVO_API_KEY`) or Spring Mail (SMTP / Mailpit)
 - Image upload storage with automatic switching between Cloudinary (`CloudinaryStorageService`) and local disk (`LocalStorageService`) via `StorageServiceFactory`
@@ -15,7 +15,7 @@ Spring Boot REST API and WebSocket (STOMP/SockJS) server for the Gym Management 
 ## Prerequisites
 
 - JDK 17
-- MySQL 8 and Redis instances reachable from the app
+- PostgreSQL 17 (or Supabase) and Redis instances reachable from the app
 - An SMTP server (or Mailpit locally / Brevo API key in production) for outgoing mail
 
 ## Configuration
@@ -26,7 +26,7 @@ Spring Boot REST API and WebSocket (STOMP/SockJS) server for the Gym Management 
 
 | Variable | Purpose |
 | --- | --- |
-| `AIVEN_DB_URL`, `AIVEN_DB_USERNAME`, `AIVEN_DB_PASSWORD` | MySQL connection |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL / Supabase connection |
 | `DDL_AUTO` | Hibernate schema mode (`validate` by default in `prod`; set to `update` on first deploy) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USER`, `REDIS_PASSWORD`, `REDIS_SSL` | Redis connection (`REDIS_USER` defaults to `default`) |
 | `BREVO_API_KEY`, `BREVO_SENDER_NAME` | Brevo HTTP API for transactional email delivery |

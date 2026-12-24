@@ -1,15 +1,16 @@
 spring:
   datasource:
-    url: ${AIVEN_DB_URL}
-    username: ${AIVEN_DB_USERNAME}
-    password: ${AIVEN_DB_PASSWORD}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     hikari:
-      # Limit connection pool to reduce memory usage (~1-2MB per connection)
+      # Limit connection pool for Supabase PgBouncer and low memory usage (~1-2MB per connection)
       minimum-idle: 2
       maximum-pool-size: 5
       connection-timeout: 30000
       idle-timeout: 300000
       max-lifetime: 900000
+      keepalive-time: 120000
 
   # Lazy-load beans to reduce startup memory spike
   main:

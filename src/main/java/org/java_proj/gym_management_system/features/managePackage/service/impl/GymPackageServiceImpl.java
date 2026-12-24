@@ -224,6 +224,7 @@ public class GymPackageServiceImpl implements GymPackageService {
 
     /** Catch up on start-up, e.g. when the server was down at midnight. */
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    @Transactional
     public void activatePackagesOnStartup() {
         autoActivatePackages();
     }
@@ -231,20 +232,9 @@ public class GymPackageServiceImpl implements GymPackageService {
     @Scheduled(cron = "0 0 0 * * ?") // every midnight
     @Transactional
     public void autoActivatePackages() {
-        LocalDate today = LocalDate.now();
-
-        List<GymPackage> packagesToActivate = gymPackageRepository.findAll()
-                .stream()
-                // start date reached (not just "today", so a missed midnight run catches up)
-                .filter(pkg -> pkg.getStartDate() != null
-                        && !pkg.getStartDate().isAfter(today)
-                        && pkg.getStatus() != Status.ACTIVE)
-                .toList();
-
-        if (!packagesToActivate.isEmpty()) {
-            packagesToActivate.forEach(pkg -> pkg.setStatus(Status.ACTIVE));
-            gymPackageRepository.saveAll(packagesToActivate);
-            System.out.println("Activated " + packagesToActivate.size() + " packages starting today.");
+        int activated = gymPackageRepository.activateStartedPackages(LocalDate.now(), Status.ACTIVE);
+        if (activated > 0) {
+            System.out.println("Activated " + activated + " packages starting today.");
         }
     }
 
