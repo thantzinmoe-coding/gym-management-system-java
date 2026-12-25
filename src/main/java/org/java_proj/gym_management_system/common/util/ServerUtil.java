@@ -75,9 +75,7 @@ public class ServerUtil {
                 .replace("{{username}}", userName)
                 .replace("{{code}}", resetCode);
 
-        final String subject = "verifyAccountMail".equals(templateName)
-                ? "Your GymManagementSystem verification code"
-                : "Your GymManagementSystem Password Reset Code";
+        final String subject = "Your GymManagementSystem Password Reset Code";
 
         this.emailService.sendEmail(email, subject, htmlContent);
     }

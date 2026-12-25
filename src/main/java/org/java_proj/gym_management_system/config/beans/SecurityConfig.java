@@ -41,9 +41,6 @@ public class SecurityConfig {
     private static final String[] PUBLIC_AUTH_POSTS = {
             "/api/v1/auth/users",
             "/api/v1/auth/users/login",
-            "/api/v1/auth/users/verifyEmail",
-            "/api/v1/auth/users/verifyAccount",
-            "/api/v1/auth/users/resendCode",
             "/api/v1/auth/users/getRefreshToken",
             "/api/v1/auth/users/extractToken",
             // password reset for signed-out users (rate- and attempt-limited by OtpGuard)

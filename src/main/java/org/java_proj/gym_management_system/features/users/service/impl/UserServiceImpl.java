@@ -28,7 +28,6 @@ import org.java_proj.gym_management_system.features.users.service.UserService;
 import org.java_proj.gym_management_system.model.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -36,7 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -46,14 +45,12 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
     private final RoleRepository roleRepository;
-    private final org.java_proj.gym_management_system.common.util.OtpGuard otpGuard;
     private final UserDetailInfoRepository userDetailInfoRepository;
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
 
     private final ServerUtil serverUtil;
     private final UserTokenRepository userTokenRepository;
-    private final StringRedisTemplate redisTemplate;
 
     private StorageService storageService;
 
@@ -69,18 +66,15 @@ public class UserServiceImpl implements UserService {
         if (!"MEMBER".equalsIgnoreCase(request.getRole()) && !"TRAINER".equalsIgnoreCase(request.getRole())) {
             throw new IllegalArgumentException("You can only register as a member or a trainer.");
         }
-        final Role role = roleRepository.findByName(request.getRole())
+        final String normalizedRole = request.getRole().toUpperCase(Locale.ROOT);
+        final Role role = roleRepository.findByName(normalizedRole)
                 .orElseThrow(() -> new EntityNotFoundException("Role not found."));
 
-        // An account whose profile setup was never finished (the person verified the e-mail and left)
-        // is not "taken": signing up again with a fresh code resumes it instead of failing forever.
+        // An account whose profile setup was never finished is not "taken":
+        // signing up again resumes it instead of failing forever.
         final User existing = userRepository.findByEmail(request.getEmail()).orElse(null);
         if (existing != null && isSetupComplete(existing)) {
             throw new EntityCreationException("Email already exists.");
-        }
-        // Only addresses proven by the emailed code may register.
-        if (!otpGuard.isEmailVerified(request.getEmail())) {
-            throw new IllegalArgumentException("Please verify your email with the code we sent before registering.");
         }
 
         User user = existing != null ? existing : new User();
@@ -90,7 +84,6 @@ public class UserServiceImpl implements UserService {
         user.setStatus(Objects.equals(role.getName(), "TRAINER") ? Status.PENDING : Status.ACTIVE);
 
         userRepository.save(user);
-        otpGuard.clearEmailVerified(request.getEmail());
 
         UserResponseDto dto = modelMapper.map(user, UserResponseDto.class);
         dto.setRoleName(role.getName());
@@ -123,52 +116,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public ApiResponse verifyEmail(String email) {
-        final boolean taken = userRepository.findByEmail(email).map(this::isSetupComplete).orElse(false);
-        if (taken) {
-            return new ApiResponse(0, 409, null, new HashMap<>(), "Email already exists.");
-        }
-        otpGuard.checkResendCooldown("verify-account:", email);
-        try {
-            serverUtil.sendCodeToEmail(email, 15, "verifyAccountMail", "verify-account:");
-            return new ApiResponse(1, 200, null, new HashMap<>(), "Verify Email Sent successfully.");
-        } catch (Exception e) {
-            return new ApiResponse(0, 400, null, new HashMap<>(), "Error Sending Mail. " + e.getMessage());
-        }
-    }
-
-    @Override
-    public ApiResponse resendCode(String email) {
-        otpGuard.checkResendCooldown("verify-account:", email);
-        try {
-            serverUtil.sendCodeToEmail(email, 15, "verifyAccountMail", "verify-account:");
-            return new ApiResponse(1, 200, null, new HashMap<>(), "Resend Mail Sent successfully.");
-        } catch (Exception e) {
-            return new ApiResponse(0, 400, null, new HashMap<>(), "Error Sending Mail");
-        }
-    }
-
-    @Override
-    public ApiResponse verifyAccount(long code, String email) {
-        // Wrong guesses are counted; after 5 the code is destroyed (429).
-        boolean valid = otpGuard.verify("verify-account:", email, code, true);
-
-        if (valid) {
-            otpGuard.markEmailVerified(email); // sign-up for this address is now allowed
-            return new ApiResponse(1, 200, null, new HashMap<>(), "Account verified successfully.");
-        } else {
-            return new ApiResponse(0, 400, null, new HashMap<>(), "Invalid or expired code.");
-        }
-    }
-
-    @Override
     public ApiResponse getUserAuthData(AuthRequestDto requestDto, String token, String refreshToken) {
         boolean saveRefreshToken = true;
 
         UserLoginProjection userData = userRepository.findUserLoginByEmail(requestDto.getEmail())
                 .orElseThrow(() -> new EntityNotFoundException("User not found with email " + requestDto.getEmail()));
 
-        // E-mail verified but profile setup never finished: no token yet, send the person back to the setup.
+        // Account created but profile setup never finished: no token yet, send the person back to the setup.
         if (!"ADMIN".equals(userData.getRoleName()) && !hasFinishedSetup(userData.getId())) {
             return ApiResponse.builder()
                     .success(1)

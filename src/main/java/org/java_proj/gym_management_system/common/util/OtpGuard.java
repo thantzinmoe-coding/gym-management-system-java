@@ -8,13 +8,11 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 
 /**
- * Brute-force protection for the 6-digit email codes (account verification, password reset).
+ * Brute-force protection for 6-digit password reset email codes.
  *
  * <ul>
  *   <li>at most {@value #MAX_ATTEMPTS} wrong guesses per code; then the code is destroyed</li>
  *   <li>at most one new code per address every {@value #RESEND_COOLDOWN_SECONDS} seconds</li>
- *   <li>a successful account verification leaves a short-lived "verified" mark that sign-up
- *       requires, so accounts can only be created for addresses the person controls</li>
  * </ul>
  * Codes live in Redis under {@code prefix + email} (see {@link ServerUtil#sendCodeToEmail}).
  */
@@ -24,7 +22,6 @@ public class OtpGuard {
 
     public static final int MAX_ATTEMPTS = 5;
     public static final int RESEND_COOLDOWN_SECONDS = 60;
-    private static final Duration VERIFIED_MARK_TTL = Duration.ofMinutes(30);
 
     private final StringRedisTemplate redis;
 
@@ -71,17 +68,5 @@ public class OtpGuard {
             throw new TooManyRequestsException("Too many wrong codes. Please request a new code.");
         }
         return false;
-    }
-
-    public void markEmailVerified(final String email) {
-        redis.opsForValue().set("verified-email:" + email, "1", VERIFIED_MARK_TTL);
-    }
-
-    public boolean isEmailVerified(final String email) {
-        return Boolean.TRUE.equals(redis.hasKey("verified-email:" + email));
-    }
-
-    public void clearEmailVerified(final String email) {
-        redis.delete("verified-email:" + email);
     }
 }

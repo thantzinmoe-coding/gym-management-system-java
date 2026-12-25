@@ -8,13 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 public interface UserService {
     public ApiResponse createUser(UserCreateRequest request);
 
-    ApiResponse verifyEmail(String email);
-
-    public ApiResponse resendCode(String email);
-
     String uploadProfilePicture(final Long userId, final MultipartFile file);
-
-    public ApiResponse verifyAccount(long code , String email);
 
     ApiResponse getUserAuthData(AuthRequestDto requestDto, String token, String refreshToken);
 

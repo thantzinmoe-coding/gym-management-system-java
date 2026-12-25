@@ -6,7 +6,7 @@ Spring Boot REST API and WebSocket (STOMP/SockJS) server for the Gym Management 
 
 - Java 17, Spring Boot 3.5.3, Maven (wrapper included)
 - Spring Web, Spring Security (JWT via `jjwt`, 24h access tokens + 12h refresh tokens with `userId` claim), Spring Data JPA / Hibernate, Bean Validation
-- PostgreSQL 17 (primary database / Supabase) and Redis (sessions, OTP verification & password-reset codes); the MongoDB starter is declared in `pom.xml` and excluded in local Docker autoconfiguration
+- PostgreSQL 17 (primary database / Supabase) and Redis (sessions & password-reset codes); the MongoDB starter is declared in `pom.xml` and excluded in local Docker autoconfiguration
 - WebSocket (STOMP + SockJS at `/ws`) for real-time Member ↔ Trainer chat, notifications, and online status broadcasts
 - Transactional HTML email templates (`src/main/resources/templates/mailTemplates`) delivered via Brevo HTTP API (`BREVO_API_KEY`) or Spring Mail (SMTP / Mailpit)
 - Image upload storage with automatic switching between Cloudinary (`CloudinaryStorageService`) and local disk (`LocalStorageService`) via `StorageServiceFactory`
@@ -52,7 +52,7 @@ For local non-Docker development, copy `src/main/resources/application-dev.examp
 Access is enforced in two layers:
 
 1. **Route rules** in `config/beans/SecurityConfig.java` decide which roles may call a route:
-   - **Public:** sign-up, login, OTP verification, password reset, one-time profile and detail creation during onboarding, file downloads (`/api/v1/files/**`), and read-only home summary stats, reviews and equipment.
+   - **Public:** sign-up, login, password reset, one-time profile and detail creation during onboarding, file downloads (`/api/v1/files/**`), and read-only home summary stats, reviews and equipment.
    - **Chat & WebSocket whitelist:** `/ws/**`, `/api/chat/**`, `/api/v1/chat/**`, and `/api/v1/online-status/**`.
    - **Admin only:** `/api/v1/super_admin/**` (except active trainer lists and trainer booked-member lookups), salaries, attendance management, notification sending, and package/schedule/equipment administrative mutations.
    - **Everything else:** requires an authenticated user.
