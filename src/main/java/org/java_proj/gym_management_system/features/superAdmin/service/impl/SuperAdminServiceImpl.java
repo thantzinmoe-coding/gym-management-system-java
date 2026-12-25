@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -68,21 +69,25 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
 
     @Override
+    @Transactional(readOnly = true)
     public PaginatedApiResponse<SuperAdminDashBoardResponse> getAllUsersPaginated(
             String keyword, String role, String status, Pageable pageable)  {
 
+        // Roles in PostgreSQL are stored uppercase (MEMBER, TRAINER, ADMIN).
+        String dbRole = (role != null && !role.isBlank()) ? role.trim().toUpperCase(Locale.ROOT) : null;
+
         // Convert status string to enum if provided
         Status dbStatus = null;
-        if (status != null && !status.isEmpty()) {
+        if (status != null && !status.isBlank()) {
             try {
-                dbStatus = Status.valueOf(status.toUpperCase());
+                dbStatus = Status.valueOf(status.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 // Handle invalid status value
             }
         }
 
         // Use a custom repository method that supports filtering
-        Page<User> profilePage = userRepository.findUsersWithFilters(keyword, role, dbStatus, pageable);
+        Page<User> profilePage = userRepository.findUsersWithFilters(keyword, dbRole, dbStatus, pageable);
 
         List<SuperAdminDashBoardResponse> userResponses = profilePage.getContent().stream()
                 .filter(user -> user.getProfile() != null)
@@ -203,6 +208,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     }
 
     @Override
+    @Transactional
     public ApiResponse changeTrainerStatus(Long trainerId, String trainerStatus) {
         User trainer = this.userRepository.findById(trainerId)
                 .orElseThrow(() -> new EntityNotFoundException("No trainer not found with id "+ trainerId));
@@ -229,6 +235,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
 
     @Override
+    @Transactional
     public ApiResponse acceptTrainer(Long trainerId) {
         User trainer = this.userRepository.findByIdAndStatus(trainerId, Status.PENDING)
                 .orElseThrow(() -> new EntityNotFoundException("Pending trainer not found with id "+ trainerId));
@@ -236,7 +243,9 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         trainer.setStatus(Status.ACTIVE);
         userRepository.save(trainer);
 
-        String name = (trainer.getProfile() != null ? trainer.getProfile().getName() : null);
+        String name = (trainer.getProfile() != null && trainer.getProfile().getName() != null)
+                ? trainer.getProfile().getName()
+                : trainer.getEmail();
 
         serverUtil.sendTrainerAcceptEmail(trainer.getEmail(), name);
 
@@ -245,14 +254,18 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     }
 
     @Override
+    @Transactional
     public ApiResponse rejectTrainer(Long trainerId) {
         User trainer = userRepository.findById(trainerId)
                 .orElseThrow(() -> new RuntimeException("Trainer not found"));
 
         trainer.setStatus(Status.INACTIVE);
         userRepository.save(trainer);
+        String name = (trainer.getProfile() != null && trainer.getProfile().getName() != null)
+                ? trainer.getProfile().getName()
+                : trainer.getEmail();
         // send rejection email
-        serverUtil.sendRejectEmail(trainer.getEmail(), (trainer.getProfile() != null ? trainer.getProfile().getName() : null));
+        serverUtil.sendRejectEmail(trainer.getEmail(), name);
 
         return ApiResponse.builder()
                 .success(1).code(HttpStatus.OK.value())
@@ -261,6 +274,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
 
     @Override
+    @Transactional(readOnly = true)
     public PaginatedApiResponse<TrainerResponseDto> getAllTrainers(Pageable pageable) {
         Page<User> trainersPage = userRepository.findByRoleName("TRAINER", pageable);
 
@@ -292,6 +306,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
 
     @Override
+    @Transactional(readOnly = true)
     public PaginatedApiResponse<TrainerResponseDto> getAllActiveTrainers(Pageable pageable) {
         Page<User> trainersPage = userRepository.findByRoleAndStatus("TRAINER",Status.ACTIVE, pageable);
 
